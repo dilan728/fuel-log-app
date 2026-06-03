@@ -68,7 +68,7 @@ export default function HistoryPage() {
               <Tooltip
                 contentStyle={{ background: "#1a1a1a", border: "1px solid #333", borderRadius: 8, color: "#fff" }}
                 cursor={{ fill: "#ffffff08" }}
-                formatter={(val: number) => view === "calories" ? [`${val} kcal`, "Calories"] : [`${val}g`, "Protein"]}
+                formatter={(val) => view === "calories" ? [`${val} kcal`, "Calories"] : [`${val}g`, "Protein"]}
               />
               <Bar dataKey={view} radius={[6, 6, 0, 0]}>
                 {data.map((entry) => (
