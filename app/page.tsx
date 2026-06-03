@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 
 interface Meal {
   id: string;
@@ -11,7 +12,10 @@ interface Meal {
   date: string;
 }
 
-const GOALS = { calories: 2000, protein: 150 };
+interface Goals {
+  calories: number;
+  protein: number;
+}
 
 function todayKey() {
   return new Date().toISOString().slice(0, 10);
@@ -19,6 +23,7 @@ function todayKey() {
 
 export default function Home() {
   const [meals, setMeals] = useState<Meal[]>([]);
+  const [goals, setGoals] = useState<Goals>({ calories: 2000, protein: 150 });
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
@@ -26,6 +31,9 @@ export default function Home() {
 
   useEffect(() => {
     fetchMeals();
+    fetch("/api/goals")
+      .then((r) => r.json())
+      .then((d) => { if (d.calories) setGoals(d); });
   }, []);
 
   async function fetchMeals() {
@@ -45,7 +53,6 @@ export default function Home() {
     setError("");
 
     try {
-      // Step 1: parse nutrition with Claude
       const parseRes = await fetch("/api/parse-food", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -54,7 +61,6 @@ export default function Home() {
       if (!parseRes.ok) throw new Error();
       const { name, calories, protein } = await parseRes.json();
 
-      // Step 2: save to database
       const saveRes = await fetch("/api/meals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -83,8 +89,8 @@ export default function Home() {
 
   const totalCal = meals.reduce((s, m) => s + m.calories, 0);
   const totalProt = meals.reduce((s, m) => s + m.protein, 0);
-  const calPct = Math.min(100, (totalCal / GOALS.calories) * 100);
-  const protPct = Math.min(100, (totalProt / GOALS.protein) * 100);
+  const calPct = Math.min(100, (totalCal / goals.calories) * 100);
+  const protPct = Math.min(100, (totalProt / goals.protein) * 100);
 
   const today = new Date().toLocaleDateString("en-US", {
     weekday: "long", month: "long", day: "numeric",
@@ -97,9 +103,16 @@ export default function Home() {
     <main className="min-h-screen bg-[#0f0f0f] text-white px-4 py-8">
       <div className="max-w-xl mx-auto">
 
-        <div className="flex items-baseline gap-3 mb-8">
-          <h1 className="text-2xl font-bold tracking-tight">FuelLog</h1>
-          <span className="text-sm text-neutral-500">{today}</span>
+        {/* Header */}
+        <div className="flex items-baseline justify-between mb-8">
+          <div className="flex items-baseline gap-3">
+            <h1 className="text-2xl font-bold tracking-tight">FuelLog</h1>
+            <span className="text-sm text-neutral-500">{today}</span>
+          </div>
+          <div className="flex gap-4 text-sm">
+            <Link href="/history" className="text-neutral-500 hover:text-white transition-colors">History</Link>
+            <Link href="/settings" className="text-neutral-500 hover:text-white transition-colors">Goals</Link>
+          </div>
         </div>
 
         {/* Macro cards */}
@@ -107,7 +120,7 @@ export default function Home() {
           <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-2xl p-5">
             <p className="text-xs text-neutral-500 uppercase tracking-wider">Calories</p>
             <p className="text-3xl font-bold text-orange-400 my-1">{totalCal}</p>
-            <p className="text-xs text-neutral-600">of {GOALS.calories} kcal</p>
+            <p className="text-xs text-neutral-600">of {goals.calories} kcal</p>
             <div className="h-1 bg-[#2a2a2a] rounded-full mt-3 overflow-hidden">
               <div className="h-full bg-orange-400 rounded-full transition-all duration-500" style={{ width: `${calPct}%` }} />
             </div>
@@ -117,7 +130,7 @@ export default function Home() {
             <p className="text-3xl font-bold text-cyan-400 my-1">
               {totalProt}<span className="text-base font-normal">g</span>
             </p>
-            <p className="text-xs text-neutral-600">of {GOALS.protein}g target</p>
+            <p className="text-xs text-neutral-600">of {goals.protein}g target</p>
             <div className="h-1 bg-[#2a2a2a] rounded-full mt-3 overflow-hidden">
               <div className="h-full bg-cyan-400 rounded-full transition-all duration-500" style={{ width: `${protPct}%` }} />
             </div>
